@@ -1,0 +1,43 @@
+x-app: &app
+  image: offline-edge/app:dev
+  build: .
+  environment:
+    DATABASE_URL: postgresql://postgres:edge@db:5432/postgres
+    REDIS_URL: redis://redis:6379/0
+  depends_on:
+    db: {condition: service_healthy}
+    redis: {condition: service_started}
+
+x-agent: &agent
+  image: offline-edge/agent:dev
+  build: {context: ., dockerfile: agent/Dockerfile}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: {POSTGRES_PASSWORD: edge}   # local demo only, never published
+    volumes: [pg:/var/lib/postgresql/data]
+    healthcheck: {test: [CMD, pg_isready, -h, 127.0.0.1, -U, postgres], interval: 1s, retries: 30}
+  redis:
+    image: redis:8-alpine
+  server:
+    <<: *app
+    command: [python, ingest.py]
+    volumes: [./certs:/certs:ro]
+  api:
+    <<: *app
+    ports: ["127.0.0.1:8097:8097"]
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8097/healthz')"]
+      interval: 2s
+      retries: 30
+  station-1:
+    <<: *agent
+    environment: {DEVICE_ID: station-1}
+    volumes: [./certs:/certs:ro, s1:/data]
+  station-2:
+    <<: *agent
+    environment: {DEVICE_ID: station-2}
+    volumes: [./certs:/certs:ro, s2:/data]
+
+volumes: {pg: {}, s1: {}, s2: {}}

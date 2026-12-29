@@ -1,0 +1,24 @@
+# Offline install from bundle.tar: copy, load, start. No registry is contacted.
+#   ansible-playbook -i inventory deploy/ansible/site.yml -e src=$PWD
+- hosts: all
+  vars:
+    engine: docker          # "podman" is untested
+    dest: /opt/offline-edge
+    src: "{{ playbook_dir }}/../.."
+  tasks:
+    - name: create directories
+      ansible.builtin.file: {path: "{{ dest }}/certs", state: directory, mode: "0755"}
+    - name: copy the bundle and compose files
+      ansible.builtin.copy: {src: "{{ src }}/{{ item }}", dest: "{{ dest }}/{{ item }}", mode: "0644"}
+      loop: [bundle.tar, compose.yaml, compose.airgap.yaml]
+    - name: copy station and server certificates, never the CA key
+      ansible.builtin.copy: {src: "{{ src }}/certs/{{ item }}", dest: "{{ dest }}/certs/{{ item }}", mode: "0644"}
+      loop: [ca.crt, server.crt, server.key, station-1.crt, station-1.key, station-2.crt, station-2.key]
+    - name: load images
+      ansible.builtin.command: "{{ engine }} load -i {{ dest }}/bundle.tar"
+      changed_when: true
+    - name: start without pulling or building
+      ansible.builtin.command:
+        cmd: "{{ engine }} compose -f compose.yaml -f compose.airgap.yaml up -d --no-build --pull never --wait"
+        chdir: "{{ dest }}"
+      changed_when: true
