@@ -1,0 +1,19 @@
+syntax = "proto3";
+package edge.v1;
+
+message Reading {
+  uint64 seq = 1;
+  int64 unix_ms = 2;
+  double temp_c = 3;
+  double volts = 4;
+}
+message Batch {
+  string device_id = 1;
+  repeated Reading readings = 2;
+}
+message Ack {
+  uint64 last_seq = 1;  // everything up to here is stored; the agent may delete it
+}
+service Ingest {
+  rpc Send(Batch) returns (Ack);
+}

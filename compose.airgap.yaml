@@ -1,0 +1,7 @@
+# No route out of the container network. Nothing is published to the host.
+networks:
+  default:
+    internal: true
+services:
+  api:
+    ports: !reset []

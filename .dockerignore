@@ -1,0 +1,6 @@
+certs
+bundle.tar
+.venv
+web/node_modules
+web/dist
+.git

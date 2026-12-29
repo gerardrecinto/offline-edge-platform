@@ -1,0 +1,6 @@
+certs/
+bundle.tar
+.venv/
+node_modules/
+web/dist/
+__pycache__/

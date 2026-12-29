@@ -1,0 +1,20 @@
+name: ci
+on: {push: {branches: [main]}, pull_request: {}}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: make test
+      - run: cd web && npm run build && npm audit
+  airgap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: make airgap
+      - name: offline install with Ansible
+        run: |
+          ansible-playbook -i localhost, -c local deploy/ansible/site.yml -e src=$PWD -e dest=/tmp/edge-install
+          cd /tmp/edge-install && docker compose -f compose.yaml -f compose.airgap.yaml ps --status running --services | tee up.txt
+          test "$(wc -l < up.txt)" -eq 6
